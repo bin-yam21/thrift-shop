@@ -1,20 +1,50 @@
 import { Test, TestingModule } from '@nestjs/testing';
+import { getRepositoryToken } from '@nestjs/typeorm';
+import { Repository } from 'typeorm';
 import { ItemsController } from './items.controller';
 import { ItemsService } from './items.service';
+import { Item } from './entities/item.entity';
 import { CreateItemDto } from './dto/create-item.dto';
+import { EventEmitter2 } from '@nestjs/event-emitter';
 
 describe('ItemsController', () => {
   let controller: ItemsController;
-  let service: ItemsService;
 
   beforeEach(async () => {
+    const mockEventEmitter = {
+      emit: jest.fn(),
+    };
+
+    // Mock TypeORM Repository methods
+    const mockRepository = {
+      create: jest.fn((dto) => ({
+        id: 'mock-uuid-' + Math.random().toString(36).substring(2, 11),
+        ...dto,
+        createdAt: new Date(),
+        updatedAt: new Date(),
+      })),
+      save: jest.fn((item) => Promise.resolve(item)),
+      find: jest.fn(() => Promise.resolve([])),
+      findOne: jest.fn(() => Promise.resolve(null)),
+      remove: jest.fn((item) => Promise.resolve(item)),
+    };
+
     const module: TestingModule = await Test.createTestingModule({
       controllers: [ItemsController],
-      providers: [ItemsService],
+      providers: [
+        ItemsService,
+        {
+          provide: getRepositoryToken(Item),
+          useValue: mockRepository,
+        },
+        {
+          provide: EventEmitter2,
+          useValue: mockEventEmitter,
+        },
+      ],
     }).compile();
 
     controller = module.get<ItemsController>(ItemsController);
-    service = module.get<ItemsService>(ItemsService);
   });
 
   it('should be defined', () => {
@@ -31,7 +61,11 @@ describe('ItemsController', () => {
         location: 'New York, NY',
       };
 
-      const result = await controller.create(createItemDto);
+      const mockRequest = {
+        user: { userId: 'test-user-id-123' },
+      };
+
+      const result = await controller.create(createItemDto, mockRequest);
 
       expect(result).toHaveProperty('id');
       expect(result.title).toBe(createItemDto.title);
@@ -54,7 +88,11 @@ describe('ItemsController', () => {
         deliveryAvailable: true,
       };
 
-      const result = await controller.create(createItemDto);
+      const mockRequest = {
+        user: { userId: 'test-user-id-123' },
+      };
+
+      const result = await controller.create(createItemDto, mockRequest);
 
       expect(result.images).toEqual(['image1.jpg', 'image2.jpg']);
       expect(result.deliveryAvailable).toBe(true);
@@ -69,7 +107,11 @@ describe('ItemsController', () => {
         location: 'Boston, MA',
       };
 
-      const result = await controller.create(createItemDto);
+      const mockRequest = {
+        user: { userId: 'test-user-id-123' },
+      };
+
+      const result = await controller.create(createItemDto, mockRequest);
       
       expect(result).toBeDefined();
       expect(result).toHaveProperty('id');

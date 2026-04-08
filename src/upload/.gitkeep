@@ -1,0 +1,8 @@
+# Upload Module
+
+This directory contains the image upload feature implementation.
+
+## Structure
+- `upload.module.ts` - Module definition
+- `upload.controller.ts` - HTTP endpoints for file uploads
+- `upload.service.ts` - Business logic for MinIO integration

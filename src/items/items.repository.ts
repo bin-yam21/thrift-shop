@@ -28,10 +28,10 @@ export class ItemsRepository {
   async save(item: Partial<Item>): Promise<Item> {
     const now = new Date();
     const savedItem: Item = {
+      ...item,
       id: item.id || randomUUID(),
       createdAt: item.createdAt || now,
       updatedAt: now,
-      ...item,
     } as Item;
     
     this.items.set(savedItem.id, savedItem);
